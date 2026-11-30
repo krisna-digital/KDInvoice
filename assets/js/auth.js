@@ -10,7 +10,7 @@ export async function requireAuth() {
     }
     return session;
   } catch (e) {
-    window.location.href = "/login.html";
+    window.location.href = APP_ROOT + "login.html";
     return null;
   }
 }
@@ -35,7 +35,7 @@ export async function login(email, password) {
 
 export async function logout() {
   await signOut();
-  window.location.href = "/login.html";
+  window.location.href = APP_ROOT + "login.html";
 }
 
 export async function resetPassword(email) {
