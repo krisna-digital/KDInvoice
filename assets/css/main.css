@@ -340,3 +340,52 @@ h4 { margin-top: 24px; margin-bottom: 10px; font-size: 14px; font-weight: 600; c
   .btn { padding: 8px 12px; font-size: 12px; }
   h2, h3, h4 { font-size: 14px; }
 }
+
+/* ===== Modal solid & terpusat (pastikan tidak transparan / tidak bergeser) ===== */
+.modal-backdrop, .modal-backdrop.show {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background: rgba(15,23,42,.55) !important;
+  opacity: 1 !important;
+  z-index: 1500 !important;
+}
+.modal {
+  position: fixed !important;
+  inset: 0 !important;
+  overflow-y: auto !important;
+  z-index: 1501 !important;
+}
+.modal-dialog {
+  margin: 1.75rem auto !important;
+  max-width: 100% !important;
+  pointer-events: auto !important;
+}
+.modal-dialog-centered {
+  min-height: calc(100% - 3.5rem);
+}
+.modal-content {
+  background: #ffffff !important;
+  color: #111111 !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 20px 60px rgba(0,0,0,.3) !important;
+}
+[data-theme="dark"] .modal-content {
+  background: #1e293b !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+#calc-modal .modal-content { max-width: 400px !important; }
+#cust-modal .modal-content { max-width: 560px !important; }
+.modal-header, .modal-footer { background: transparent !important; }
+#calc-modal .calc-btn-key {
+  color: #111 !important;
+  background: #ffffff !important;
+  border: 1px solid #d1d5db !important;
+  border-radius: 8px !important;
+}
+[data-theme="dark"] #calc-modal .calc-btn-key { color: #f1f5f9 !important; background: #0f172a !important; border-color: #475569 !important; }
+#calc-modal .calc-display { background: #f1f5f9 !important; color: #111 !important; }
+[data-theme="dark"] #calc-modal .calc-display { background: #0f172a !important; color: #f1f5f9 !important; }
