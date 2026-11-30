@@ -1,10 +1,11 @@
 import { getSupabase, getSession, signOut } from "../services/supabase.js";
+import { APP_ROOT } from "../services/base.js";
 
 export async function requireAuth() {
   try {
     const session = await getSession();
     if (!session) {
-      window.location.href = "/login.html";
+      window.location.href = APP_ROOT + "login.html";
       return null;
     }
     return session;
@@ -18,7 +19,7 @@ export async function redirectIfAuthed() {
   try {
     const session = await getSession();
     if (session) {
-      window.location.href = "/dashboard.html";
+      window.location.href = APP_ROOT + "dashboard.html";
       return true;
     }
   } catch (e) {}
@@ -40,7 +41,7 @@ export async function logout() {
 export async function resetPassword(email) {
   const sb = getSupabase();
   const { error } = await sb.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin + "/login.html",
+    redirectTo: APP_ROOT + "login.html",
   });
   if (error) throw error;
 }

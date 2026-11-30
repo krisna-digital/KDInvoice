@@ -1,4 +1,4 @@
-import { formatMoney, formatDate, escapeHtml } from "/assets/js/utils.js";
+import { formatMoney, formatDate, escapeHtml } from "../assets/js/utils.js";
 
 function bizName(s) { return s?.business_name || "KRISNA DIGITAL"; }
 function bizAddr(s) { return s?.business_address || "Jl. Pelabuhan, Ds. Pekutatan, Kec. Pekutatan, Jembrana-Bali."; }

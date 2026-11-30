@@ -1,15 +1,16 @@
 import { requireAuth, logout, currentUser } from "./auth.js";
 import { getSupabase } from "../services/supabase.js";
 import { escapeHtml } from "./utils.js";
+import { APP_ROOT } from "../services/base.js";
 
 const MENU = [
-  { id: "dashboard", label: "Dashboard", icon: "layout-dashboard", href: "/dashboard.html" },
-  { id: "create", label: "Create Invoice", icon: "file-plus", href: "/pages/invoices/create.html" },
-  { id: "invoices", label: "All Invoices", icon: "files", href: "/pages/invoices/list.html" },
-  { id: "customers", label: "Customers", icon: "users", href: "/pages/customers/list.html" },
-  { id: "payments", label: "Payments", icon: "credit-card", href: "/pages/payments/list.html" },
-  { id: "reports", label: "Reports", icon: "bar-chart-3", href: "/pages/reports/index.html" },
-  { id: "settings", label: "Settings", icon: "settings", href: "/pages/settings/index.html" },
+  { id: "dashboard", label: "Dashboard", icon: "layout-dashboard", href: APP_ROOT + "dashboard.html" },
+  { id: "create", label: "Create Invoice", icon: "file-plus", href: APP_ROOT + "pages/invoices/create.html" },
+  { id: "invoices", label: "All Invoices", icon: "files", href: APP_ROOT + "pages/invoices/list.html" },
+  { id: "customers", label: "Customers", icon: "users", href: APP_ROOT + "pages/customers/list.html" },
+  { id: "payments", label: "Payments", icon: "credit-card", href: APP_ROOT + "pages/payments/list.html" },
+  { id: "reports", label: "Reports", icon: "bar-chart-3", href: APP_ROOT + "pages/reports/index.html" },
+  { id: "settings", label: "Settings", icon: "settings", href: APP_ROOT + "pages/settings/index.html" },
 ];
 
 export function applyTheme() {
