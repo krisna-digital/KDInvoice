@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Invoice Detail — KRISNA DIGITAL INVOICE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/invoice.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div id="page-content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+      <h2 style="margin:0;" id="inv-title">Invoice Detail</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn" id="btn-edit"><i data-lucide="pencil"></i> Edit</a>
+        <button class="btn" id="btn-print"><i data-lucide="printer"></i> Print</button>
+        <button class="btn" id="btn-pdf"><i data-lucide="download"></i> PDF</button>
+        <button class="btn" id="btn-wa"><i data-lucide="message-circle"></i> WhatsApp</button>
+        <button class="btn" id="btn-cancel"><i data-lucide="x-circle"></i> Cancel</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div id="preview-container" style="overflow:auto;background:#e5e7eb;padding:16px;border-radius:8px;"></div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header"><h3 class="card-title">Pembayaran</h3><button class="btn btn-sm btn-primary" id="btn-add-pay">+ Tambah</button></div>
+          <div id="pay-list"></div>
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;"><span>Total</span><strong id="d-total">-</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>Dibayar</span><strong id="d-paid">-</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>Sisa</span><strong id="d-bal">-</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>Status</span><strong id="d-status">-</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment modal -->
+  <div class="modal-backdrop" id="pay-modal">
+    <div class="modal">
+      <div class="modal-header"><h3 class="modal-title">Tambah Pembayaran</h3><button class="modal-close" id="pay-close">&times;</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="pay-id">
+        <div class="form-group"><label class="form-label">Tanggal</label><input type="date" id="pay-date" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Jumlah</label><input type="number" id="pay-amount" class="form-control" step="any"></div>
+        <div class="form-group"><label class="form-label">Metode</label>
+          <select id="pay-method" class="form-control"><option>Cash</option><option>Bank Transfer</option><option>QRIS</option><option>Other</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Referensi</label><input type="text" id="pay-ref" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Catatan</label><textarea id="pay-notes" class="form-control" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="pay-cancel">Batal</button>
+        <button class="btn btn-primary" id="pay-save">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initPage } from "/assets/js/app.js";
+    import { getInvoice } from "/services/invoice-service.js";
+    import { listPayments, createPayment, deletePayment } from "/services/payment-service.js";
+    import { getSettings } from "/services/settings-service.js";
+    import { renderPreviewHtml } from "/pdf/pdf-generator.js";
+    import { formatMoney, formatDate, escapeHtml, toast, confirmDialog, todayISO } from "/assets/js/utils.js";
+
+    await initPage("invoices", "Invoice Detail", "Invoices / Detail");
+
+    const params = new URLSearchParams(location.search);
+    const id = params.get("id");
+    if (!id) { window.location.href = "/pages/invoices/list.html"; }
+
+    const settings = await getSettings().catch(() => ({}));
+    let inv = await getInvoice(id);
+
+    document.getElementById("inv-title").textContent = inv.invoice_number;
+    document.getElementById("btn-edit").href = "/pages/invoices/create.html?id=" + id;
+
+    async function render() {
+      const container = document.getElementById("preview-container");
+      container.innerHTML = renderPreviewHtml(inv, inv.paper_size, settings);
+      // payments
+      const ps = await listPayments(id);
+      const paid = ps.reduce((s,p) => s + Number(p.amount||0), 0);
+      const bal = Number(inv.grand_total) - paid;
+      document.getElementById("d-total").textContent = formatMoney(inv.grand_total);
+      document.getElementById("d-paid").textContent = formatMoney(paid);
+      document.getElementById("d-bal").textContent = formatMoney(bal);
+      document.getElementById("d-status").textContent = inv.status;
+
+      const list = document.getElementById("pay-list");
+      if (!ps.length) list.innerHTML = "<div class='empty-state'>Belum ada pembayaran</div>";
+      else list.innerHTML = ps.map(p => `
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+          <div>
+            <div style="font-weight:600;">${formatMoney(p.amount)}</div>
+            <div style="font-size:12px;color:var(--text-muted);">${p.payment_method || "-"} · ${p.payment_date}</div>
+            ${p.reference_number ? `<div style="font-size:11px;color:var(--text-muted);">Ref: ${escapeHtml(p.reference_number)}</div>` : ""}
+          </div>
+          <button class="btn btn-sm btn-danger" data-delpay="${p.id}">Hapus</button>
+        </div>
+      `).join("");
+      if (window.lucide) window.lucide.createIcons();
+      list.querySelectorAll("[data-delpay]").forEach(btn => btn.addEventListener("click", async (e) => {
+        if (!await confirmDialog("Hapus pembayaran ini?")) return;
+        try {
+          await deletePayment(e.currentTarget.dataset.delpay, id);
+          toast("Pembayaran dihapus", "success");
+          inv = await getInvoice(id);
+          render();
+        } catch (err) { toast(err.message, "error"); }
+      }));
+    }
+    await render();
+
+    // add payment
+    document.getElementById("btn-add-pay").addEventListener("click", () => {
+      document.getElementById("pay-id").value = "";
+      document.getElementById("pay-date").value = todayISO();
+      document.getElementById("pay-amount").value = "";
+      document.getElementById("pay-ref").value = "";
+      document.getElementById("pay-notes").value = "";
+      document.getElementById("pay-modal").classList.add("show");
+    });
+    document.getElementById("pay-close").onclick = () => document.getElementById("pay-modal").classList.remove("show");
+    document.getElementById("pay-cancel").onclick = () => document.getElementById("pay-modal").classList.remove("show");
+    document.getElementById("pay-save").onclick = async () => {
+      try {
+        await createPayment({
+          invoice_id: id,
+          payment_date: document.getElementById("pay-date").value,
+          amount: Number(document.getElementById("pay-amount").value),
+          payment_method: document.getElementById("pay-method").value,
+          reference_number: document.getElementById("pay-ref").value,
+          notes: document.getElementById("pay-notes").value,
+        });
+        toast("Pembayaran disimpan", "success");
+        document.getElementById("pay-modal").classList.remove("show");
+        inv = await getInvoice(id);
+        render();
+      } catch (err) { toast(err.message, "error"); }
+    };
+
+    // print
+    document.getElementById("btn-print").addEventListener("click", async () => {
+      const mod = await import("/pdf/pdf-generator.js");
+      const html = mod.renderPrintHtml(inv, inv.paper_size, settings);
+      const w = window.open("", "_blank");
+      w.document.write(html);
+      w.document.close();
+      w.focus();
+      setTimeout(() => w.print(), 500);
+    });
+
+    // pdf download hint
+    document.getElementById("btn-pdf").addEventListener("click", async () => {
+      toast("Gunakan Print -> Save as PDF", "info");
+    });
+
+    // whatsapp
+    document.getElementById("btn-wa").addEventListener("click", async () => {
+      const paid = (await listPayments(id)).reduce((s,p) => s + Number(p.amount||0), 0);
+      const bal = Number(inv.grand_total) - paid;
+      const msg = `Selamat siang,\n\nBerikut kami kirimkan invoice dari KRISNA DIGITAL.\n\nNomor Invoice: ${inv.invoice_number}\nTotal: ${formatMoney(inv.grand_total)}\n\nTerima kasih atas kepercayaan Anda.`;
+      const phone = (inv.customer_phone_snapshot || "").replace(/[^0-9]/g, "");
+      const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+      window.open(url, "_blank");
+      toast("PDF dapat diunduh lalu dilampirkan manual", "info");
+    });
+
+    // cancel
+    document.getElementById("btn-cancel").addEventListener("click", async () => {
+      if (!await confirmDialog("Batalkan invoice ini?")) return;
+      try {
+        await (await import("/services/invoice-service.js")).cancelInvoice(id);
+        toast("Invoice dibatalkan", "success");
+        inv = await getInvoice(id);
+        render();
+      } catch (err) { toast(err.message, "error"); }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reports — KRISNA DIGITAL INVOICE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div id="page-content">
+    <h2 style="margin-bottom:16px;">Reports & Export</h2>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="grid-3">
+        <div class="form-group"><label class="form-label">Dari Tanggal</label><input type="date" id="r-from" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Sampai Tanggal</label><input type="date" id="r-to" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Metode Pembayaran</label>
+          <select id="r-method" class="form-control"><option value="">Semua</option><option>Cash</option><option>Bank Transfer</option><option>QRIS</option><option>Other</option></select>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btn-export"><i data-lucide="download"></i> Export Excel</button>
+    </div>
+    <div id="status" style="font-size:13px;color:var(--text-muted);"></div>
+  </div>
+  <script type="module">
+    import { initPage } from "/assets/js/app.js";
+    import { listInvoices } from "/services/invoice-service.js";
+    import { paymentReport } from "/services/report-service.js";
+    import { itemSalesReport, customerReport } from "/services/report-service.js";
+    import { toast } from "/assets/js/utils.js";
+
+    await initPage("reports", "Reports", "Reports");
+
+    document.getElementById("btn-export").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-export");
+      btn.disabled = true; btn.textContent = "Memproses...";
+      try {
+        const from = document.getElementById("r-from").value;
+        const to = document.getElementById("r-to").value;
+        const method = document.getElementById("r-method").value;
+
+        const invoices = await listInvoices({ from, to });
+        const payments = await paymentReport({ from, to, method });
+        const items = await itemSalesReport({ from, to });
+        const customers = await customerReport();
+
+        const wb = XLSX.utils.book_new();
+
+        // Sheet 1: Invoice Summary
+        const s1 = invoices.map(i => {
+          const paid = payments.filter(p => p.invoice_id === i.id).reduce((s,p) => s + Number(p.amount||0), 0);
+          return {
+            "Invoice Number": i.invoice_number,
+            "Invoice Date": i.invoice_date,
+            "Due Date": i.due_date,
+            "Customer": i.customer_name_snapshot,
+            "Subtotal": Number(i.subtotal),
+            "Discount": Number(i.discount_amount),
+            "Tax": Number(i.tax_amount),
+            "Grand Total": Number(i.grand_total),
+            "Paid Amount": paid,
+            "Remaining Balance": Number(i.grand_total) - paid,
+            "Status": i.status,
+          };
+        });
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s1), "Invoice Summary");
+
+        // Sheet 2: Invoice Details
+        const s2 = items.map(it => ({
+          "Invoice Number": it.invoices?.invoice_number,
+          "Customer": it.invoices?.customer_name_snapshot,
+          "Item Name": it.item_name,
+          "Description": it.description,
+          "Unit": it.unit_name_snapshot,
+          "Quantity": Number(it.quantity),
+          "Unit Cost": Number(it.unit_cost),
+          "Total": Number(it.line_total),
+        }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s2), "Invoice Details");
+
+        // Sheet 3: Payment History
+        const s3 = payments.map(p => ({
+          "Invoice Number": p.invoices?.invoice_number,
+          "Payment Date": p.payment_date,
+          "Payment Method": p.payment_method,
+          "Amount": Number(p.amount),
+          "Reference": p.reference_number,
+          "Notes": p.notes,
+        }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s3), "Payment History");
+
+        // Sheet 4: Customers
+        const s4 = customers.map(c => ({
+          "Name": c.name,
+          "Company": c.company,
+          "Invoice Count": c.invoiceCount,
+          "Total Value": c.totalValue,
+          "Total Paid": c.totalPaid,
+          "Outstanding": c.outstanding,
+        }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s4), "Customers");
+
+        // Sheet 5: Item Sales
+        const agg = {};
+        for (const it of items) {
+          const key = it.item_name;
+          if (!agg[key]) agg[key] = { "Item Name": key, "Qty": 0, "Total": 0 };
+          agg[key].Qty += Number(it.quantity);
+          agg[key].Total += Number(it.line_total);
+        }
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(Object.values(agg)), "Item Sales");
+
+        const year = new Date().getFullYear();
+        XLSX.writeFile(wb, `KRISNA-DIGITAL-INVOICE-REPORT-${year}.xlsx`);
+        toast("Export selesai", "success");
+      } catch (err) {
+        console.error(err);
+        toast(err.message || "Gagal export", "error");
+      } finally {
+        btn.disabled = false; btn.innerHTML = '<i data-lucide="download"></i> Export Excel';
+        if (window.lucide) window.lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

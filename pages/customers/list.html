@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customers — KRISNA DIGITAL INVOICE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div id="page-content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h2 style="margin:0;">Customers</h2>
+      <button class="btn btn-primary" id="btn-new"><i data-lucide="plus"></i> Tambah</button>
+    </div>
+    <div class="form-group"><input type="text" id="search" class="form-control" placeholder="Cari nama..."></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Nama</th><th>Perusahaan</th><th>Telepon</th><th>Email</th><th>Aksi</th></tr></thead><tbody id="tbody"></tbody></table>
+    </div>
+    <div id="empty" class="empty-state" style="display:none;">Belum ada pelanggan</div>
+  </div>
+
+  <!-- modal -->
+  <div class="modal-backdrop" id="modal">
+    <div class="modal">
+      <div class="modal-header"><h3 class="modal-title" id="modal-title">Pelanggan</h3><button class="modal-close" id="m-close">&times;</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="m-id">
+        <div class="form-group"><label class="form-label">Nama</label><input type="text" id="m-name" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Perusahaan</label><input type="text" id="m-company" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Alamat</label><textarea id="m-address" class="form-control" rows="2"></textarea></div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Telepon</label><input type="text" id="m-phone" class="form-control"></div>
+          <div class="form-group"><label class="form-label">Email</label><input type="email" id="m-email" class="form-control"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Catatan</label><textarea id="m-notes" class="form-control" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="m-cancel">Batal</button>
+        <button class="btn btn-primary" id="m-save">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initPage } from "/assets/js/app.js";
+    import { listCustomers, createCustomer, updateCustomer, deleteCustomer, customerStats } from "/services/customer-service.js";
+    import { formatMoney, escapeHtml, toast, confirmDialog } from "/assets/js/utils.js";
+
+    await initPage("customers", "Customers", "Customers");
+
+    async function load() {
+      const q = document.getElementById("search").value.trim();
+      const cs = await listCustomers(q);
+      const tbody = document.getElementById("tbody");
+      if (!cs.length) { tbody.innerHTML = ""; document.getElementById("empty").style.display = "block"; return; }
+      document.getElementById("empty").style.display = "none";
+      tbody.innerHTML = cs.map(c => `
+        <tr>
+          <td><strong>${escapeHtml(c.name)}</strong></td>
+          <td>${escapeHtml(c.company || "-")}</td>
+          <td>${escapeHtml(c.phone || "-")}</td>
+          <td>${escapeHtml(c.email || "-")}</td>
+          <td>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-sm" data-edit="${c.id}"><i data-lucide="pencil"></i></button>
+              <button class="btn btn-sm" data-stats="${c.id}"><i data-lucide="bar-chart-3"></i></button>
+              <button class="btn btn-sm btn-danger" data-del="${c.id}"><i data-lucide="trash-2"></i></button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+      if (window.lucide) window.lucide.createIcons();
+
+      tbody.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", async (e) => {
+        const id = e.currentTarget.dataset.edit;
+        const c = cs.find(x => x.id === id);
+        document.getElementById("m-id").value = c.id;
+        document.getElementById("m-name").value = c.name || "";
+        document.getElementById("m-company").value = c.company || "";
+        document.getElementById("m-address").value = c.address || "";
+        document.getElementById("m-phone").value = c.phone || "";
+        document.getElementById("m-email").value = c.email || "";
+        document.getElementById("m-notes").value = c.notes || "";
+        document.getElementById("modal-title").textContent = "Edit Pelanggan";
+        document.getElementById("modal").classList.add("show");
+      }));
+      tbody.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async (e) => {
+        if (!await confirmDialog("Hapus pelanggan? Invoice historis tetap tersimpan.")) return;
+        try {
+          await deleteCustomer(e.currentTarget.dataset.del);
+          toast("Dihapus", "success");
+          load();
+        } catch (err) { toast(err.message, "error"); }
+      }));
+      tbody.querySelectorAll("[data-stats]").forEach(b => b.addEventListener("click", async (e) => {
+        const id = e.currentTarget.dataset.stats;
+        const st = await customerStats(id);
+        alert(`Invoice: ${st.totalInvoices}\nTotal: ${formatMoney(st.totalValue)}\nDibayar: ${formatMoney(st.totalPaid)}\nSisa: ${formatMoney(st.outstanding)}`);
+      }));
+    }
+
+    document.getElementById("search").addEventListener("input", load);
+    document.getElementById("btn-new").addEventListener("click", () => {
+      document.getElementById("m-id").value = "";
+      ["m-name","m-company","m-address","m-phone","m-email","m-notes"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("modal-title").textContent = "Pelanggan Baru";
+      document.getElementById("modal").classList.add("show");
+    });
+    document.getElementById("m-close").onclick = () => document.getElementById("modal").classList.remove("show");
+    document.getElementById("m-cancel").onclick = () => document.getElementById("modal").classList.remove("show");
+    document.getElementById("m-save").onclick = async () => {
+      const payload = {
+        name: document.getElementById("m-name").value,
+        company: document.getElementById("m-company").value,
+        address: document.getElementById("m-address").value,
+        phone: document.getElementById("m-phone").value,
+        email: document.getElementById("m-email").value,
+        notes: document.getElementById("m-notes").value,
+      };
+      const id = document.getElementById("m-id").value;
+      try {
+        if (id) await updateCustomer(id, payload); else await createCustomer(payload);
+        toast("Disimpan", "success");
+        document.getElementById("modal").classList.remove("show");
+        load();
+      } catch (err) { toast(err.message, "error"); }
+    };
+
+    load();
+  </script>
+</body>
+</html>

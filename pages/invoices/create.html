@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Invoice — KRISNA DIGITAL INVOICE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/invoice.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div id="page-content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h2 style="margin:0;" id="page-heading">Create Invoice</h2>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="btn-preview-print"><i data-lucide="printer"></i> Print</button>
+        <button class="btn" id="btn-download-pdf"><i data-lucide="download"></i> PDF</button>
+        <button class="btn" id="btn-save-draft"><i data-lucide="save"></i> Draft</button>
+        <button class="btn btn-primary" id="btn-save"><i data-lucide="save"></i> Simpan</button>
+      </div>
+    </div>
+
+    <div class="invoice-editor">
+      <!-- LEFT PANEL -->
+      <div class="editor-panel">
+        <!-- Invoice info -->
+        <h4 style="margin-top:0;">Informasi Invoice</h4>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Nomor Invoice</label>
+            <input type="text" id="invoice_number" class="form-control" readonly>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ukuran Kertas</label>
+            <select id="paper_size" class="form-control">
+              <option value="A4">A4 Portrait</option>
+              <option value="A5">A5 Portrait</option>
+              <option value="THERMAL58">Thermal 58mm</option>
+              <option value="THERMAL80">Thermal 80mm</option>
+              <option value="CUSTOM">Custom</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Tanggal Invoice</label>
+            <input type="date" id="invoice_date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Jatuh Tempo</label>
+            <input type="date" id="due_date" class="form-control">
+          </div>
+        </div>
+        <div id="custom-size" style="display:none;" class="grid-2">
+          <div class="form-group"><label class="form-label">Width (mm)</label><input type="number" id="custom_w" class="form-control" value="210"></div>
+          <div class="form-group"><label class="form-label">Height (mm)</label><input type="number" id="custom_h" class="form-control" value="297"></div>
+        </div>
+
+        <!-- Customer -->
+        <h4>Customer</h4>
+        <div class="form-group">
+          <label class="form-label">Pilih Pelanggan</label>
+          <div style="display:flex;gap:6px;">
+            <select id="customer_select" class="form-control"><option value="">-- Pilih / Manual --</option></select>
+            <button class="btn btn-sm" id="btn-new-customer" type="button"><i data-lucide="plus"></i></button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nama</label>
+          <input type="text" id="cust_name" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Alamat</label>
+          <textarea id="cust_address" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Telepon</label><input type="text" id="cust_phone" class="form-control"></div>
+          <div class="form-group"><label class="form-label">Email</label><input type="email" id="cust_email" class="form-control"></div>
+        </div>
+
+        <!-- Items -->
+        <h4>Items</h4>
+        <div id="items-container"></div>
+        <button class="btn btn-sm" id="btn-add-item" type="button"><i data-lucide="plus"></i> Tambah Item</button>
+
+        <!-- Discount -->
+        <h4 style="margin-top:16px;">Diskon</h4>
+        <div class="form-group">
+          <label><input type="checkbox" id="discount_enabled"> Aktifkan Diskon</label>
+        </div>
+        <div id="discount-fields" style="display:none;">
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Tipe</label>
+              <select id="discount_type" class="form-control">
+                <option value="percent">Persentase</option>
+                <option value="fixed">Nominal</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Nilai</label>
+              <input type="number" id="discount_value" class="form-control" value="0" step="any">
+            </div>
+          </div>
+        </div>
+
+        <!-- Tax -->
+        <h4>Pajak</h4>
+        <div class="form-group">
+          <label><input type="checkbox" id="tax_enabled"> Aktifkan Pajak</label>
+        </div>
+        <div id="tax-fields" style="display:none;">
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Nama Pajak</label>
+              <input type="text" id="tax_name" class="form-control" value="PPN">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tipe</label>
+              <select id="tax_type" class="form-control">
+                <option value="percent">Persentase</option>
+                <option value="fixed">Nominal</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nilai</label>
+            <input type="number" id="tax_value" class="form-control" value="0" step="any">
+          </div>
+        </div>
+
+        <!-- Payment info -->
+        <h4>Payment Information</h4>
+        <div class="form-group">
+          <label><input type="checkbox" id="payment_info_enabled"> Tampilkan Payment Info</label>
+        </div>
+        <div id="payment-info-fields" style="display:none;">
+          <div class="form-group">
+            <label class="form-label">Template Rekening</label>
+            <div style="display:flex;gap:6px;">
+              <select id="pm_select" class="form-control"><option value="">-- Pilih --</option></select>
+              <button class="btn btn-sm" id="btn-add-pm" type="button"><i data-lucide="plus"></i></button>
+            </div>
+          </div>
+          <div class="form-group"><label class="form-label">Judul</label><input type="text" id="pi_title" class="form-control" value="Informasi Pembayaran"></div>
+          <div class="form-group"><label class="form-label">Bank</label><input type="text" id="pi_bank" class="form-control"></div>
+          <div class="form-group"><label class="form-label">Nama Rekening</label><input type="text" id="pi_accname" class="form-control"></div>
+          <div class="form-group"><label class="form-label">No. Rekening</label><input type="text" id="pi_accnum" class="form-control"></div>
+          <div class="form-group"><label class="form-label">Metode</label><input type="text" id="pi_method" class="form-control"></div>
+          <div class="form-group"><label class="form-label">Instruksi Tambahan</label><textarea id="pi_instr" class="form-control" rows="2"></textarea></div>
+        </div>
+
+        <!-- Notes -->
+        <h4>Notes</h4>
+        <div class="form-group">
+          <label><input type="checkbox" id="notes_enabled"> Tampilkan Notes</label>
+        </div>
+        <div class="form-group">
+          <textarea id="notes" class="form-control" rows="3" placeholder="Catatan tambahan..."></textarea>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: preview -->
+      <div class="preview-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h4 style="margin:0;">Live Preview</h4>
+          <select id="preview_size" class="form-control" style="width:auto;">
+            <option value="A4">A4</option>
+            <option value="A5">A5</option>
+            <option value="THERMAL58">58mm</option>
+            <option value="THERMAL80">80mm</option>
+          </select>
+        </div>
+        <div id="preview-container" style="overflow:auto;max-height:80vh;background:#e5e7eb;padding:16px;border-radius:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calculator Modal -->
+  <div class="modal-backdrop" id="calc-modal">
+    <div class="modal" style="max-width:360px;">
+      <div class="modal-header"><h3 class="modal-title">Kalkulator</h3><button class="modal-close" id="calc-close">&times;</button></div>
+      <div class="modal-body">
+        <div class="calc-display" id="calc-display">0</div>
+        <div class="calc-grid">
+          <button class="calc-btn-key" data-k="7">7</button>
+          <button class="calc-btn-key" data-k="8">8</button>
+          <button class="calc-btn-key" data-k="9">9</button>
+          <button class="calc-btn-key" data-k="/">÷</button>
+          <button class="calc-btn-key" data-k="4">4</button>
+          <button class="calc-btn-key" data-k="5">5</button>
+          <button class="calc-btn-key" data-k="6">6</button>
+          <button class="calc-btn-key" data-k="*">×</button>
+          <button class="calc-btn-key" data-k="1">1</button>
+          <button class="calc-btn-key" data-k="2">2</button>
+          <button class="calc-btn-key" data-k="3">3</button>
+          <button class="calc-btn-key" data-k="-">−</button>
+          <button class="calc-btn-key" data-k="0">0</button>
+          <button class="calc-btn-key" data-k=".">.</button>
+          <button class="calc-btn-key" data-k="C">C</button>
+          <button class="calc-btn-key" data-k="+">+</button>
+          <button class="calc-btn-key" data-k="(">(</button>
+          <button class="calc-btn-key" data-k=")">)</button>
+          <button class="calc-btn-key" data-k="BS">⌫</button>
+          <button class="calc-btn-key" data-k="=" style="grid-column:span 1;background:#1e293b;color:#fff;">=</button>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <button class="btn" id="calc-cancel" style="flex:1;">Batal</button>
+          <button class="btn btn-primary" id="calc-use" style="flex:1;">Gunakan Hasil</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New customer modal -->
+  <div class="modal-backdrop" id="cust-modal">
+    <div class="modal">
+      <div class="modal-header"><h3 class="modal-title">Pelanggan Baru</h3><button class="modal-close" id="cust-close">&times;</button></div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Nama</label><input type="text" id="nc_name" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Perusahaan</label><input type="text" id="nc_company" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Alamat</label><textarea id="nc_address" class="form-control" rows="2"></textarea></div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Telepon</label><input type="text" id="nc_phone" class="form-control"></div>
+          <div class="form-group"><label class="form-label">Email</label><input type="email" id="nc_email" class="form-control"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Catatan</label><textarea id="nc_notes" class="form-control" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="cust-cancel">Batal</button>
+        <button class="btn btn-primary" id="cust-save">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initPage } from "/assets/js/app.js";
+    import { getSupabase } from "/services/supabase.js";
+    import { listCustomers, createCustomer } from "/services/customer-service.js";
+    import { listUnits, createUnit } from "/services/unit-service.js";
+    import { listPaymentMethods } from "/services/payment-method-service.js";
+    import { generateInvoiceNumber, saveInvoice, updateInvoice, getInvoice } from "/services/invoice-service.js";
+    import { getSettings } from "/services/settings-service.js";
+    import { formatMoney, safeEval, escapeHtml, formatDate, todayISO, addDaysISO, toast, confirmDialog } from "/assets/js/utils.js";
+    import { UNITS_DEFAULT } from "/assets/js/utils.js";
+
+    await initPage("create", "Create Invoice", "Invoices / Create");
+
+    // state
+    let items = []; // array of {item_name, description, unit_id, unit_name_snapshot, quantity, unit_cost, line_total}
+    let editingId = null;
+    // check URL for edit id
+    const params = new URLSearchParams(location.search);
+    if (params.get("id")) editingId = params.get("id");
+    if (params.get("duplicate")) { editingId = params.get("duplicate"); window.__duplicate = true; }
+
+    const settings = await getSettings().catch(() => ({}));
+    // units
+    let units = await listUnits().catch(() => []);
+    if (!units.length) {
+      // seed defaults
+      for (const u of UNITS_DEFAULT) { try { await createUnit(u); } catch(e){} }
+      units = await listUnits().catch(() => []);
+    }
+    // payment methods
+    let pms = await listPaymentMethods().catch(() => []);
+
+    // init invoice number
+    async function initNumber() {
+      if (editingId && window.__duplicate) {
+        const src = await getInvoice(editingId);
+        const num = await generateInvoiceNumber();
+        src.invoice_number = num;
+        src.status = "Draft";
+        delete src.id;
+        populate(src);
+        editingId = null; // treat as new
+      } else if (editingId) {
+        const inv = await getInvoice(editingId);
+        populate(inv);
+      } else {
+        const num = await generateInvoiceNumber();
+        document.getElementById("invoice_number").value = num;
+        document.getElementById("invoice_date").value = todayISO();
+        const dueDays = settings.default_due_days || 7;
+        document.getElementById("due_date").value = addDaysISO(todayISO(), dueDays);
+        if (settings.default_paper_size) document.getElementById("paper_size").value = settings.default_paper_size;
+        addItem();
+      }
+    }
+
+    function populate(inv) {
+      document.getElementById("invoice_number").value = inv.invoice_number;
+      document.getElementById("invoice_date").value = inv.invoice_date;
+      document.getElementById("due_date").value = inv.due_date || "";
+      document.getElementById("paper_size").value = inv.paper_size || "A4";
+      document.getElementById("cust_name").value = inv.customer_name_snapshot || "";
+      document.getElementById("cust_address").value = inv.customer_address_snapshot || "";
+      document.getElementById("cust_phone").value = inv.customer_phone_snapshot || "";
+      document.getElementById("cust_email").value = inv.customer_email_snapshot || "";
+      // customer select
+      if (inv.customer_id) document.getElementById("customer_select").value = inv.customer_id;
+      // items
+      items = (inv.items || []).map(it => ({
+        item_name: it.item_name,
+        description: it.description || "",
+        unit_id: it.unit_id,
+        unit_name_snapshot: it.unit_name_snapshot || "",
+        quantity: Number(it.quantity),
+        unit_cost: Number(it.unit_cost),
+        line_total: Number(it.line_total),
+      }));
+      renderItems();
+      // discount
+      if (inv.discount_type && inv.discount_type !== "none") {
+        document.getElementById("discount_enabled").checked = true;
+        document.getElementById("discount-fields").style.display = "block";
+        document.getElementById("discount_type").value = inv.discount_type;
+        document.getElementById("discount_value").value = inv.discount_value;
+      }
+      if (inv.tax_type && inv.tax_type !== "none") {
+        document.getElementById("tax_enabled").checked = true;
+        document.getElementById("tax-fields").style.display = "block";
+        document.getElementById("tax_name").value = inv.tax_name || "PPN";
+        document.getElementById("tax_type").value = inv.tax_type;
+        document.getElementById("tax_value").value = inv.tax_value;
+      }
+      // payment info
+      if (inv.payment_info_snapshot) {
+        document.getElementById("payment_info_enabled").checked = true;
+        document.getElementById("payment-info-fields").style.display = "block";
+        const pi = inv.payment_info_snapshot;
+        document.getElementById("pi_title").value = pi.title || "";
+        document.getElementById("pi_bank").value = pi.bank || "";
+        document.getElementById("pi_accname").value = pi.account_name || "";
+        document.getElementById("pi_accnum").value = pi.account_number || "";
+        document.getElementById("pi_method").value = pi.method || "";
+        document.getElementById("pi_instr").value = pi.instructions || "";
+      }
+      // notes
+      if (inv.notes) {
+        document.getElementById("notes_enabled").checked = true;
+        document.getElementById("notes").value = inv.notes;
+      }
+      updatePreview();
+    }
+
+    // customers select
+    async function loadCustomers() {
+      const cs = await listCustomers();
+      const sel = document.getElementById("customer_select");
+      sel.innerHTML = '<option value="">-- Pilih / Manual --</option>';
+      for (const c of cs) {
+        const o = document.createElement("option");
+        o.value = c.id; o.textContent = c.name;
+        sel.appendChild(o);
+      }
+    }
+    await loadCustomers();
+
+    document.getElementById("customer_select").addEventListener("change", async (e) => {
+      const id = e.target.value;
+      if (!id) return;
+      const c = (await listCustomers()).find(x => x.id === id);
+      if (c) {
+        document.getElementById("cust_name").value = c.name || "";
+        document.getElementById("cust_address").value = c.address || "";
+        document.getElementById("cust_phone").value = c.phone || "";
+        document.getElementById("cust_email").value = c.email || "";
+        updatePreview();
+      }
+    });
+
+    // units select helper
+    function unitOptions(selectedId) {
+      return units.map(u => `<option value="${u.id}" ${u.id===selectedId?'selected':''}>${escapeHtml(u.name)}</option>`).join("");
+    }
+
+    function addItem(item) {
+      items.push(item || { item_name: "", description: "", unit_id: units[0]?.id || null, unit_name_snapshot: units[0]?.name || "", quantity: 1, unit_cost: 0, line_total: 0 });
+      renderItems();
+    }
+    window.addItem = addItem;
+
+    document.getElementById("btn-add-item").addEventListener("click", () => addItem());
+
+    function renderItems() {
+      const c = document.getElementById("items-container");
+      c.innerHTML = "";
+      items.forEach((it, idx) => {
+        const row = document.createElement("div");
+        row.className = "item-row";
+        row.innerHTML = `
+          <div class="item-header">
+            <strong>Item ${idx+1}</strong>
+            <button class="btn btn-sm btn-danger" data-del="${idx}" type="button">Hapus</button>
+          </div>
+          <div class="form-group"><label class="form-label">Nama Item</label><input type="text" class="form-control in-name" data-idx="${idx}" value="${escapeHtml(it.item_name)}"></div>
+          <div class="form-group"><label class="form-label">Deskripsi (opsional)</label><textarea class="form-control in-desc" data-idx="${idx}" rows="2">${escapeHtml(it.description)}</textarea></div>
+          <div class="item-grid">
+            <div class="form-group"><label class="form-label">Unit</label>
+              <div style="display:flex;gap:4px;">
+                <select class="form-control in-unit" data-idx="${idx}">${unitOptions(it.unit_id)}</select>
+                <button class="btn btn-sm" data-addunit="${idx}" type="button">+</button>
+              </div>
+            </div>
+            <div class="form-group"><label class="form-label">Qty</label><input type="number" class="form-control in-qty" data-idx="${idx}" value="${it.quantity}" step="any"></div>
+            <div class="form-group"><label class="form-label">Harga Satuan</label>
+              <div class="price-input-wrap">
+                <input type="number" class="form-control in-cost" data-idx="${idx}" value="${it.unit_cost}" step="any">
+                <button class="calc-btn calc-open" data-idx="${idx}" type="button"><i data-lucide="calculator"></i></button>
+              </div>
+            </div>
+            <div class="form-group"><label class="form-label">Total</label><input type="text" class="form-control in-total" data-idx="${idx}" value="${formatMoney(it.line_total)}" readonly></div>
+          </div>
+        `;
+        c.appendChild(row);
+      });
+      if (window.lucide) window.lucide.createIcons();
+      // bind events
+      c.querySelectorAll(".in-name").forEach(el => el.addEventListener("input", e => { items[e.target.dataset.idx].item_name = e.target.value; updatePreview(); }));
+      c.querySelectorAll(".in-desc").forEach(el => el.addEventListener("input", e => { items[e.target.dataset.idx].description = e.target.value; updatePreview(); }));
+      c.querySelectorAll(".in-unit").forEach(el => el.addEventListener("change", e => {
+        const idx = e.target.dataset.idx;
+        items[idx].unit_id = e.target.value;
+        const u = units.find(x => x.id === e.target.value);
+        items[idx].unit_name_snapshot = u ? u.name : "";
+        updatePreview();
+      }));
+      c.querySelectorAll(".in-qty").forEach(el => el.addEventListener("input", e => {
+        const idx = e.target.dataset.idx;
+        items[idx].quantity = parseNum(e.target.value);
+        recalcItem(idx);
+      }));
+      c.querySelectorAll(".in-cost").forEach(el => el.addEventListener("input", e => {
+        const idx = e.target.dataset.idx;
+        items[idx].unit_cost = parseNum(e.target.value);
+        recalcItem(idx);
+      }));
+      c.querySelectorAll("[data-del]").forEach(el => el.addEventListener("click", e => {
+        const idx = Number(e.currentTarget.dataset.del);
+        items.splice(idx, 1);
+        renderItems();
+        updatePreview();
+      }));
+      c.querySelectorAll(".calc-open").forEach(el => el.addEventListener("click", e => {
+        const idx = Number(e.currentTarget.dataset.idx);
+        openCalc(idx);
+      }));
+      c.querySelectorAll("[data-addunit]").forEach(el => el.addEventListener("click", async (e) => {
+        const name = prompt("Nama unit baru:");
+        if (!name) return;
+        try {
+          const u = await createUnit(name.trim());
+          units.push(u);
+          // refresh selects
+          renderItems();
+          toast("Unit ditambahkan", "success");
+        } catch (err) { toast(err.message, "error"); }
+      }));
+    }
+
+    function parseNum(v) { const n = Number(v); return isFinite(n) ? n : 0; }
+    function recalcItem(idx) {
+      const it = items[idx];
+      it.line_total = round2(it.quantity * it.unit_cost);
+      const totalInput = document.querySelector(`.in-total[data-idx="${idx}"]`);
+      if (totalInput) totalInput.value = formatMoney(it.line_total);
+      updateTotals();
+      updatePreview();
+    }
+
+    function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+
+    // toggles
+    function bindToggle(cbId, fieldsId) {
+      document.getElementById(cbId).addEventListener("change", (e) => {
+        document.getElementById(fieldsId).style.display = e.target.checked ? "block" : "none";
+        updatePreview();
+      });
+    }
+    bindToggle("discount_enabled", "discount-fields");
+    bindToggle("tax_enabled", "tax-fields");
+    bindToggle("payment_info_enabled", "payment-info-fields");
+
+    document.getElementById("paper_size").addEventListener("change", (e) => {
+      document.getElementById("custom-size").style.display = e.target.value === "CUSTOM" ? "grid" : "none";
+      updatePreview();
+    });
+    ["discount_type","discount_value","tax_type","tax_value","tax_name"].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => { updateTotals(); updatePreview(); });
+    });
+    ["cust_name","cust_address","cust_phone","cust_email","notes","pi_title","pi_bank","pi_accname","pi_accnum","pi_method","pi_instr"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("input", updatePreview);
+    });
+    document.getElementById("notes_enabled").addEventListener("change", updatePreview);
+
+    // load payment methods into select
+    async function loadPMs() {
+      pms = await listPaymentMethods().catch(() => []);
+      const sel = document.getElementById("pm_select");
+      sel.innerHTML = '<option value="">-- Pilih --</option>';
+      for (const p of pms) {
+        const o = document.createElement("option");
+        o.value = p.id; o.textContent = p.name;
+        sel.appendChild(o);
+      }
+    }
+    await loadPMs();
+    document.getElementById("pm_select").addEventListener("change", (e) => {
+      const p = pms.find(x => x.id === e.target.value);
+      if (p) {
+        document.getElementById("pi_title").value = "Informasi Pembayaran";
+        document.getElementById("pi_bank").value = p.name || "";
+        document.getElementById("pi_accname").value = p.account_name || "";
+        document.getElementById("pi_accnum").value = p.account_number || "";
+        document.getElementById("pi_instr").value = p.instructions || "";
+        updatePreview();
+      }
+    });
+    document.getElementById("btn-add-pm").addEventListener("click", async () => {
+      const name = prompt("Nama metode/rekening:");
+      if (!name) return;
+      try {
+        const p = await (await import("/services/payment-method-service.js")).createPaymentMethod({ name });
+        pms.push(p);
+        await loadPMs();
+        toast("Ditambahkan", "success");
+      } catch (err) { toast(err.message, "error"); }
+    });
+
+    // customer modal
+    document.getElementById("btn-new-customer").addEventListener("click", () => {
+      document.getElementById("cust-modal").classList.add("show");
+    });
+    document.getElementById("cust-close").onclick = () => document.getElementById("cust-modal").classList.remove("show");
+    document.getElementById("cust-cancel").onclick = () => document.getElementById("cust-modal").classList.remove("show");
+    document.getElementById("cust-save").onclick = async () => {
+      try {
+        const payload = {
+          name: document.getElementById("nc_name").value,
+          company: document.getElementById("nc_company").value,
+          address: document.getElementById("nc_address").value,
+          phone: document.getElementById("nc_phone").value,
+          email: document.getElementById("nc_email").value,
+          notes: document.getElementById("nc_notes").value,
+        };
+        const c = await createCustomer(payload);
+        await loadCustomers();
+        document.getElementById("customer_select").value = c.id;
+        document.getElementById("cust_name").value = c.name;
+        document.getElementById("cust_address").value = c.address || "";
+        document.getElementById("cust_phone").value = c.phone || "";
+        document.getElementById("cust_email").value = c.email || "";
+        document.getElementById("cust-modal").classList.remove("show");
+        toast("Pelanggan disimpan", "success");
+        updatePreview();
+      } catch (err) { toast(err.message, "error"); }
+    };
+
+    // calculator
+    let calcTargetIdx = null;
+    let calcExpr = "";
+    function openCalc(idx) {
+      calcTargetIdx = idx;
+      calcExpr = String(items[idx].unit_cost || "");
+      document.getElementById("calc-display").textContent = calcExpr || "0";
+      document.getElementById("calc-modal").classList.add("show");
+    }
+    const calcModal = document.getElementById("calc-modal");
+    document.getElementById("calc-close").onclick = () => calcModal.classList.remove("show");
+    document.getElementById("calc-cancel").onclick = () => calcModal.classList.remove("show");
+    calcModal.querySelectorAll(".calc-btn-key").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.k;
+        const disp = document.getElementById("calc-display");
+        if (k === "C") { calcExpr = ""; }
+        else if (k === "BS") { calcExpr = calcExpr.slice(0, -1); }
+        else if (k === "=") {
+          try { const r = safeEval(calcExpr); calcExpr = String(r); }
+          catch (e) { calcExpr = "Error"; }
+        } else {
+          if (calcExpr === "Error") calcExpr = "";
+          calcExpr += k;
+        }
+        disp.textContent = calcExpr || "0";
+      });
+    });
+    document.getElementById("calc-use").onclick = () => {
+      try {
+        const r = safeEval(calcExpr);
+        items[calcTargetIdx].unit_cost = round2(r);
+        const input = document.querySelector(`.in-cost[data-idx="${calcTargetIdx}"]`);
+        if (input) input.value = items[calcTargetIdx].unit_cost;
+        recalcItem(calcTargetIdx);
+        calcModal.classList.remove("show");
+        toast("Harga diisi", "success");
+      } catch (e) {
+        toast("Ekspresi tidak valid", "error");
+      }
+    };
+
+    // totals
+    function computeTotals() {
+      const subtotal = round2(items.reduce((s, it) => s + Number(it.line_total || 0), 0));
+      let discountAmount = 0;
+      const discountEnabled = document.getElementById("discount_enabled").checked;
+      if (discountEnabled) {
+        const type = document.getElementById("discount_type").value;
+        const val = parseNum(document.getElementById("discount_value").value);
+        if (type === "percent") discountAmount = round2(subtotal * val / 100);
+        else discountAmount = round2(val);
+        if (discountAmount > subtotal) discountAmount = subtotal;
+      }
+      const dpp = round2(subtotal - discountAmount);
+      let taxAmount = 0;
+      const taxEnabled = document.getElementById("tax_enabled").checked;
+      if (taxEnabled) {
+        const type = document.getElementById("tax_type").value;
+        const val = parseNum(document.getElementById("tax_value").value);
+        if (type === "percent") taxAmount = round2(dpp * val / 100);
+        else taxAmount = round2(val);
+      }
+      const grand = round2(dpp + taxAmount);
+      return { subtotal, discountAmount, dpp, taxAmount, grand };
+    }
+
+    function updateTotals() {
+      const t = computeTotals();
+      // maybe show somewhere; preview handles display
+    }
+
+    // preview rendering
+    function buildInvoiceData() {
+      const t = computeTotals();
+      const discountEnabled = document.getElementById("discount_enabled").checked;
+      const taxEnabled = document.getElementById("tax_enabled").checked;
+      const paymentEnabled = document.getElementById("payment_info_enabled").checked;
+      const notesEnabled = document.getElementById("notes_enabled").checked;
+      return {
+        invoice_number: document.getElementById("invoice_number").value,
+        invoice_date: document.getElementById("invoice_date").value,
+        due_date: document.getElementById("due_date").value,
+        paper_size: document.getElementById("paper_size").value,
+        customer_name_snapshot: document.getElementById("cust_name").value,
+        customer_address_snapshot: document.getElementById("cust_address").value,
+        customer_phone_snapshot: document.getElementById("cust_phone").value,
+        customer_email_snapshot: document.getElementById("cust_email").value,
+        customer_id: document.getElementById("customer_select").value || null,
+        items: items.map((it, idx) => ({
+          item_name: it.item_name,
+          description: it.description,
+          unit_id: it.unit_id,
+          unit_name_snapshot: it.unit_name_snapshot,
+          quantity: it.quantity,
+          unit_cost: it.unit_cost,
+          line_total: it.line_total,
+          sort_order: idx,
+        })),
+        subtotal: t.subtotal,
+        discount_type: discountEnabled ? document.getElementById("discount_type").value : "none",
+        discount_value: discountEnabled ? parseNum(document.getElementById("discount_value").value) : 0,
+        discount_amount: discountEnabled ? t.discountAmount : 0,
+        tax_type: taxEnabled ? document.getElementById("tax_type").value : "none",
+        tax_name: taxEnabled ? document.getElementById("tax_name").value : "PPN",
+        tax_value: taxEnabled ? parseNum(document.getElementById("tax_value").value) : 0,
+        tax_amount: taxEnabled ? t.taxAmount : 0,
+        grand_total: t.grand,
+        notes: notesEnabled ? document.getElementById("notes").value : "",
+        payment_info_snapshot: paymentEnabled ? {
+          title: document.getElementById("pi_title").value,
+          bank: document.getElementById("pi_bank").value,
+          account_name: document.getElementById("pi_accname").value,
+          account_number: document.getElementById("pi_accnum").value,
+          method: document.getElementById("pi_method").value,
+          instructions: document.getElementById("pi_instr").value,
+        } : null,
+        status: "Draft",
+      };
+    }
+
+    // import pdf generator (lazy)
+    async function renderPreview() {
+      const data = buildInvoiceData();
+      const size = document.getElementById("preview_size").value;
+      const container = document.getElementById("preview-container");
+      // dynamic import
+      const mod = await import("/pdf/pdf-generator.js");
+      container.innerHTML = mod.renderPreviewHtml(data, size, settings);
+    }
+    function updatePreview() { renderPreview().catch(e => console.error(e)); }
+
+    // bind preview size
+    document.getElementById("preview_size").addEventListener("change", updatePreview);
+
+    // save
+    async function doSave(status, btn) {
+      const orig = btn.innerHTML;
+      btn.disabled = true; btn.textContent = "Menyimpan...";
+      try {
+        const data = buildInvoiceData();
+        data.status = status;
+        const itemsPayload = data.items;
+        delete data.items;
+        if (editingId && !window.__duplicate) {
+          await updateInvoice(editingId, data, itemsPayload);
+        } else {
+          await saveInvoice(data, itemsPayload);
+        }
+        toast("Invoice disimpan", "success");
+        setTimeout(() => { window.location.href = "/pages/invoices/list.html"; }, 800);
+      } catch (err) {
+        console.error(err);
+        toast(err.message || "Gagal menyimpan", "error");
+      } finally {
+        btn.disabled = false; btn.innerHTML = orig;
+        if (window.lucide) window.lucide.createIcons();
+      }
+    }
+    document.getElementById("btn-save").addEventListener("click", (e) => doSave("Unpaid", e.currentTarget));
+    document.getElementById("btn-save-draft").addEventListener("click", (e) => doSave("Draft", e.currentTarget));
+
+    document.getElementById("btn-download-pdf").addEventListener("click", async () => {
+      toast("Gunakan Print -> Save as PDF untuk mengunduh", "info");
+    });
+
+    await initNumber();
+    updatePreview();
+  </script>
+</body>
+</html>
