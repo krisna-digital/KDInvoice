@@ -1,9 +1,9 @@
-﻿
+
 -- ============================================================
 -- schema.sql
 -- ============================================================
 -- ============================================================
--- KRISNA DIGITAL INVOICE â€” Database Schema (Supabase / PostgreSQL)
+-- KRISNA DIGITAL INVOICE — Database Schema (Supabase / PostgreSQL)
 -- ============================================================
 
 create extension if not exists "uuid-ossp";
@@ -158,18 +158,24 @@ begin
 end;
 $$ language plpgsql;
 
+drop trigger if exists trg_profiles_updated on public.profiles;
 create trigger trg_profiles_updated before update on public.profiles for each row execute function public.set_updated_at();
+drop trigger if exists trg_app_settings_updated on public.app_settings;
 create trigger trg_app_settings_updated before update on public.app_settings for each row execute function public.set_updated_at();
+drop trigger if exists trg_customers_updated on public.customers;
 create trigger trg_customers_updated before update on public.customers for each row execute function public.set_updated_at();
+drop trigger if exists trg_payment_methods_updated on public.payment_methods;
 create trigger trg_payment_methods_updated before update on public.payment_methods for each row execute function public.set_updated_at();
+drop trigger if exists trg_invoices_updated on public.invoices;
 create trigger trg_invoices_updated before update on public.invoices for each row execute function public.set_updated_at();
+drop trigger if exists trg_invoice_counters_updated on public.invoice_counters;
 create trigger trg_invoice_counters_updated before update on public.invoice_counters for each row execute function public.set_updated_at();
 
 -- ============================================================
 -- functions.sql
 -- ============================================================
 -- ============================================================
--- KRISNA DIGITAL INVOICE â€” Database Functions
+-- KRISNA DIGITAL INVOICE — Database Functions
 -- ============================================================
 
 -- Pastikan profil admin otomatis ada setelah login pertama
@@ -403,7 +409,7 @@ for each row execute function public.trg_payment_change();
 -- policies.sql
 -- ============================================================
 -- ============================================================
--- KRISNA DIGITAL INVOICE â€” RLS Policies
+-- KRISNA DIGITAL INVOICE — RLS Policies
 -- ============================================================
 
 alter table public.profiles enable row level security;
@@ -426,7 +432,9 @@ as $$
 $$;
 
 -- Profiles
+drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own" on public.profiles for select using (id = auth.uid());
+drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own" on public.profiles for update using (id = auth.uid());
 
 -- All data tables: only admin
@@ -434,15 +442,18 @@ do $$
 declare t text;
 begin
   for t in select unnest(array['app_settings','customers','units','payment_methods','invoice_counters','invoices']) loop
+    execute format('drop policy if exists "%s_admin_all" on public.%I;', t, t);
     execute format('create policy "%s_admin_all" on public.%I for all using (public.is_admin()) with check (public.is_admin());', t, t);
   end loop;
 end $$;
 
 -- invoice_items
+drop policy if exists "invoice_items_admin_all" on public.invoice_items;
 create policy "invoice_items_admin_all" on public.invoice_items for all
   using (public.is_admin()) with check (public.is_admin());
 
 -- payments
+drop policy if exists "payments_admin_all" on public.payments;
 create policy "payments_admin_all" on public.payments for all
   using (public.is_admin()) with check (public.is_admin());
 
@@ -453,14 +464,14 @@ create policy "payments_admin_all" on public.payments for all
 -- seed.sql
 -- ============================================================
 -- ============================================================
--- KRISNA DIGITAL INVOICE â€” Seed Data
+-- KRISNA DIGITAL INVOICE — Seed Data
 -- ============================================================
 -- Jalankan setelah membuat user admin di Supabase Auth.
 -- Ganti UUID_ADMIN dengan id user dari auth.users.
 
 -- Default units
 insert into public.units (name) values
-('pcs'),('lembar'),('meter'),('cm'),('mÂ²'),('paket'),('set'),('box'),('rim'),('buku'),('roll'),('jam'),('unit')
+('pcs'),('lembar'),('meter'),('cm'),('m²'),('paket'),('set'),('box'),('rim'),('buku'),('roll'),('jam'),('unit')
 on conflict (name) do nothing;
 
 -- Default invoice counter
@@ -476,4 +487,3 @@ where not exists (select 1 from public.app_settings);
 -- insert into public.profiles (id, email, full_name, role)
 -- values ('UUID_ADMIN', 'admin@krisnadigital.com', 'Administrator', 'admin')
 -- on conflict (id) do nothing;
-

@@ -22,7 +22,9 @@ as $$
 $$;
 
 -- Profiles
+drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own" on public.profiles for select using (id = auth.uid());
+drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own" on public.profiles for update using (id = auth.uid());
 
 -- All data tables: only admin
@@ -30,15 +32,18 @@ do $$
 declare t text;
 begin
   for t in select unnest(array['app_settings','customers','units','payment_methods','invoice_counters','invoices']) loop
+    execute format('drop policy if exists "%s_admin_all" on public.%I;', t, t);
     execute format('create policy "%s_admin_all" on public.%I for all using (public.is_admin()) with check (public.is_admin());', t, t);
   end loop;
 end $$;
 
 -- invoice_items
+drop policy if exists "invoice_items_admin_all" on public.invoice_items;
 create policy "invoice_items_admin_all" on public.invoice_items for all
   using (public.is_admin()) with check (public.is_admin());
 
 -- payments
+drop policy if exists "payments_admin_all" on public.payments;
 create policy "payments_admin_all" on public.payments for all
   using (public.is_admin()) with check (public.is_admin());
 

@@ -154,9 +154,15 @@ begin
 end;
 $$ language plpgsql;
 
+drop trigger if exists trg_profiles_updated on public.profiles;
 create trigger trg_profiles_updated before update on public.profiles for each row execute function public.set_updated_at();
+drop trigger if exists trg_app_settings_updated on public.app_settings;
 create trigger trg_app_settings_updated before update on public.app_settings for each row execute function public.set_updated_at();
+drop trigger if exists trg_customers_updated on public.customers;
 create trigger trg_customers_updated before update on public.customers for each row execute function public.set_updated_at();
+drop trigger if exists trg_payment_methods_updated on public.payment_methods;
 create trigger trg_payment_methods_updated before update on public.payment_methods for each row execute function public.set_updated_at();
+drop trigger if exists trg_invoices_updated on public.invoices;
 create trigger trg_invoices_updated before update on public.invoices for each row execute function public.set_updated_at();
+drop trigger if exists trg_invoice_counters_updated on public.invoice_counters;
 create trigger trg_invoice_counters_updated before update on public.invoice_counters for each row execute function public.set_updated_at();
