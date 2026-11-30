@@ -1,7 +1,7 @@
 import { requireAuth, logout, currentUser } from "./auth.js";
-import { getSupabase } from "../services/supabase.js";
+import { getSupabase } from "../../services/supabase.js";
 import { escapeHtml } from "./utils.js";
-import { APP_ROOT } from "../services/base.js";
+import { APP_ROOT } from "../../services/base.js";
 
 const MENU = [
   { id: "dashboard", label: "Dashboard", icon: "layout-dashboard", href: APP_ROOT + "dashboard.html" },

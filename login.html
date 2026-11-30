@@ -43,7 +43,18 @@
     import { toast } from "./assets/js/utils.js";
 
     (async () => {
-      await redirectIfAuthed();
+      try { await redirectIfAuthed(); } catch (e) { console.error(e); }
+    })();
+
+    // cek konfigurasi
+    (async () => {
+      try {
+        const m = await import("./services/config.js");
+        if (m.SUPABASE_URL.includes("YOUR_PROJECT_REF") || m.SUPABASE_ANON_KEY.includes("YOUR_SUPABASE")) {
+          const msg = document.getElementById("msg");
+          if (msg) msg.textContent = "Konfigurasi Supabase belum diisi (services/config.js).";
+        }
+      } catch (e) { console.error(e); }
     })();
 
     document.getElementById("login-form").addEventListener("submit", async (e) => {

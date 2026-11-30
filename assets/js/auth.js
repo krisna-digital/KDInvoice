@@ -1,5 +1,5 @@
-import { getSupabase, getSession, signOut } from "../services/supabase.js";
-import { APP_ROOT } from "../services/base.js";
+import { getSupabase, getSession, signOut } from "../../services/supabase.js";
+import { APP_ROOT } from "../../services/base.js";
 
 export async function requireAuth() {
   try {
