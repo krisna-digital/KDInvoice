@@ -6,8 +6,8 @@
 // JANGAN commit Service Role Key ke repository ini.
 // ============================================================
 
-export const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
-export const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+export const SUPABASE_URL = "https://doounhfomqiuhjovlmod.supabase.co";
+export const SUPABASE_ANON_KEY = "sb_publishable_-G3nSQfzNcA-IQSHpJI5ZQ_hvETY0Ge";
 
 // Storage bucket untuk logo dan QRIS
 export const STORAGE_BUCKET = "krisna-assets";
