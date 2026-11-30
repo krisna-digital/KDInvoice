@@ -242,3 +242,77 @@ tr:hover td { background: var(--bg-soft); }
 @media (max-width: 480px) {
   .stat-grid { grid-template-columns: 1fr; }
 }
+
+/* ===== Penyempurnaan tampilan ===== */
+body { font-size: 14px; -webkit-font-smoothing: antialiased; }
+
+.login-wrap {
+  background:
+    radial-gradient(circle at 15% 20%, rgba(212,165,116,.10), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(15,23,42,.06), transparent 40%),
+    var(--bg) !important;
+}
+
+.card {
+  box-shadow: var(--shadow);
+  border-color: var(--border);
+  padding: 22px;
+}
+
+.stat-card {
+  position: relative;
+  overflow: hidden;
+  padding: 20px;
+}
+.stat-card::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--accent-2);
+}
+.stat-value { font-size: 26px; letter-spacing: -.5px; }
+
+h2, h3, h4 { letter-spacing: -.3px; }
+h4 { margin-top: 24px; margin-bottom: 10px; font-size: 14px; font-weight: 600; color: var(--text); }
+
+.btn {
+  font-weight: 600;
+  padding: 9px 16px;
+  transition: transform .12s, box-shadow .12s, background .12s;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.btn:active { transform: translateY(0); }
+.btn-primary { box-shadow: 0 2px 8px rgba(15,23,42,.15); }
+
+.form-control {
+  padding: 10px 12px;
+  border-color: var(--border);
+}
+.form-control:focus {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 3px rgba(212,165,116,.18);
+}
+
+.badge { padding: 4px 10px; }
+
+.table-wrap tr:hover td { background: var(--surface-2); }
+
+.nav-item {
+  border-radius: 8px;
+  margin: 1px 4px;
+}
+.nav-item.active {
+  box-shadow: 0 2px 8px rgba(15,23,42,.15);
+}
+
+.topbar { backdrop-filter: blur(6px); }
+
+.tab { padding: 11px 18px; font-weight: 600; }
+.tab.active { color: var(--primary); }
+
+.empty-state { padding: 32px 16px; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }

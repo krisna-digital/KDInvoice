@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagnostic — KRISNA DIGITAL INVOICE</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="./assets/css/main.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<div id="page-content">
+  <div class="card" style="max-width:760px;margin:24px auto;">
+    <h2 style="margin-top:0;">Diagnostic Sistem</h2>
+    <p style="color:var(--text-muted);font-size:13px;">Halaman ini membantu memeriksa konfigurasi dan koneksi database.</p>
+    <div id="results" style="font-family:monospace;font-size:13px;line-height:1.8;"></div>
+  </div>
+</div>
+<script type="module">
+  const out = document.getElementById("results");
+  const log = (label, ok, detail="") => {
+    const color = ok === true ? "#10b981" : ok === false ? "#ef4444" : "#f59e0b";
+    out.innerHTML += `<div><span style="color:${color};font-weight:700;">${ok===true?"OK":ok===false?"GAGAL":"INFO"}</span> &nbsp; ${label}${detail?` &mdash; <span style="color:var(--text-muted)">${detail}</span>`:""}</div>`;
+  };
+
+  try {
+    const cfg = await import("./services/config.js");
+    const filled = !cfg.SUPABASE_URL.includes("YOUR_PROJECT_REF") && !cfg.SUPABASE_ANON_KEY.includes("YOUR_SUPABASE");
+    log("Config Supabase", filled, filled ? cfg.SUPABASE_URL : "Isi services/config.js");
+
+    if (!filled) throw new Error("config belum diisi");
+    if (!window.supabase) { log("Library supabase-js", false, "CDN gagal dimuat"); throw new Error("no lib"); }
+    log("Library supabase-js", true);
+
+    const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    const { data: sess } = await sb.auth.getSession();
+    log("Session login", !!sess?.session, sess?.session?.user?.email || "belum login");
+
+    for (const table of ["profiles","app_settings","customers","units","invoices","invoice_items","payments"]) {
+      const { error } = await sb.from(table).select("id").limit(1);
+      log("Tabel " + table, !error, error?.message || "akses OK");
+    }
+
+    const { data: num, error: ne } = await sb.rpc("generate_invoice_number");
+    log("Fungsi generate_invoice_number", !ne, ne?.message || ("hasil: " + num));
+
+    const { error: pe } = await sb.rpc("ensure_profile");
+    log("Fungsi ensure_profile", !pe, pe?.message || "profil admin siap");
+
+    log("Selesai", true, "Jika semua OK, aplikasi siap digunakan.");
+  } catch (e) {
+    log("Error", false, e.message);
+  }
+</script>
+</body>
+</html>

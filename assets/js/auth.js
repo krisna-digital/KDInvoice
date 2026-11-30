@@ -30,6 +30,8 @@ export async function login(email, password) {
   const sb = getSupabase();
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error) throw error;
+  // pastikan profil admin ada (abaikan jika fungsi belum dibuat)
+  try { await sb.rpc("ensure_profile"); } catch (e) { console.warn("ensure_profile:", e.message); }
   return data;
 }
 

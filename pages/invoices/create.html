@@ -270,27 +270,60 @@
     let pms = await listPaymentMethods().catch(() => []);
 
     // init invoice number
+    function setDefaultDates() {
+      const d = todayISO();
+      document.getElementById("invoice_date").value = d;
+      document.getElementById("due_date").value = addDaysISO(d, settings.default_due_days || 7);
+      if (settings.default_paper_size) document.getElementById("paper_size").value = settings.default_paper_size;
+    }
+
+    async function safeNumber() {
+      try {
+        return await generateInvoiceNumber();
+      } catch (e) {
+        console.error("generate_invoice_number gagal, pakai fallback", e);
+        const prefix = settings.invoice_prefix || "INV";
+        const pad = settings.number_padding || 4;
+        const n = String(Math.floor(Date.now() / 1000) % 100000);
+        return prefix + n.padStart(pad, "0");
+      }
+    }
+
     async function initNumber() {
+      // tanggal selalu terisi lebih dulu
+      setDefaultDates();
       if (editingId && window.__duplicate) {
-        const src = await getInvoice(editingId);
-        const num = await generateInvoiceNumber();
-        src.invoice_number = num;
-        src.status = "Draft";
-        delete src.id;
-        populate(src);
-        editingId = null; // treat as new
+        try {
+          const src = await getInvoice(editingId);
+          const num = await safeNumber();
+          src.invoice_number = num;
+          src.invoice_date = todayISO();
+          src.due_date = addDaysISO(todayISO(), settings.default_due_days || 7);
+          src.status = "Draft";
+          delete src.id;
+          populate(src);
+          editingId = null;
+        } catch (e) {
+          console.error(e);
+          toast("Gagal memuat invoice untuk duplikasi", "error");
+          document.getElementById("invoice_number").value = await safeNumber();
+          addItem();
+        }
       } else if (editingId) {
-        const inv = await getInvoice(editingId);
-        populate(inv);
+        try {
+          const inv = await getInvoice(editingId);
+          populate(inv);
+        } catch (e) {
+          console.error(e);
+          toast("Gagal memuat invoice", "error");
+          document.getElementById("invoice_number").value = await safeNumber();
+          addItem();
+        }
       } else {
-        const num = await generateInvoiceNumber();
-        document.getElementById("invoice_number").value = num;
-        document.getElementById("invoice_date").value = todayISO();
-        const dueDays = settings.default_due_days || 7;
-        document.getElementById("due_date").value = addDaysISO(todayISO(), dueDays);
-        if (settings.default_paper_size) document.getElementById("paper_size").value = settings.default_paper_size;
+        document.getElementById("invoice_number").value = await safeNumber();
         addItem();
       }
+      updatePreview();
     }
 
     function populate(inv) {
@@ -360,7 +393,7 @@
         sel.appendChild(o);
       }
     }
-    await loadCustomers();
+    try { await loadCustomers(); } catch (e) { console.error("loadCustomers:", e); }
 
     document.getElementById("customer_select").addEventListener("change", async (e) => {
       const id = e.target.value;
@@ -511,7 +544,7 @@
         sel.appendChild(o);
       }
     }
-    await loadPMs();
+    try { await loadPMs(); } catch (e) { console.error("loadPMs:", e); }
     document.getElementById("pm_select").addEventListener("change", (e) => {
       const p = pms.find(x => x.id === e.target.value);
       if (p) {
@@ -729,7 +762,7 @@
       toast("Gunakan Print -> Save as PDF untuk mengunduh", "info");
     });
 
-    await initNumber();
+    try { await initNumber(); } catch (e) { console.error("initNumber:", e); }
     updatePreview();
   </script>
 </body>

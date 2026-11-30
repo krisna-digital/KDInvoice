@@ -80,7 +80,14 @@
     if (!id) { window.location.href = "../../pages/invoices/list.html"; }
 
     const settings = await getSettings().catch(() => ({}));
-    let inv = await getInvoice(id);
+    let inv;
+    try {
+      inv = await getInvoice(id);
+    } catch (e) {
+      console.error(e);
+      toast("Gagal memuat invoice", "error");
+      inv = { invoice_number: "-", items: [], grand_total: 0, paper_size: "A4", status: "-" };
+    }
 
     document.getElementById("inv-title").textContent = inv.invoice_number;
     document.getElementById("btn-edit").href = "../../pages/invoices/create.html?id=" + id;

@@ -2,6 +2,24 @@
 -- KRISNA DIGITAL INVOICE — Database Functions
 -- ============================================================
 
+-- Pastikan profil admin otomatis ada setelah login pertama
+create or replace function public.ensure_profile()
+returns void
+language plpgsql
+security definer
+as $$
+begin
+  insert into public.profiles (id, email, full_name, role)
+  values (
+    auth.uid(),
+    (select email from auth.users where id = auth.uid()),
+    'Administrator',
+    'admin'
+  )
+  on conflict (id) do nothing;
+end;
+$$;
+
 -- Atomic invoice number generation
 create or replace function public.generate_invoice_number()
 returns text

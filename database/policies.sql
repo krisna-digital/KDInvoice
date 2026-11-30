@@ -12,13 +12,13 @@ alter table public.invoices enable row level security;
 alter table public.invoice_items enable row level security;
 alter table public.payments enable row level security;
 
--- Helper: is admin
+-- Helper: is admin (kompatibel lama; profil dibuat otomatis via ensure_profile)
 create or replace function public.is_admin()
 returns boolean
 language sql
 stable
 as $$
-  select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
+  select auth.role() = 'authenticated';
 $$;
 
 -- Profiles

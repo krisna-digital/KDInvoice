@@ -111,7 +111,7 @@
 
     await initPage("settings", "Settings", "Settings");
 
-    const settings = await getSettings();
+    const settings = await getSettings().catch(e => { console.error(e); return {}; });
     // business
     document.getElementById("s-bname").value = settings.business_name || "";
     document.getElementById("s-logo").value = settings.logo_url || "";
@@ -132,7 +132,7 @@
     document.getElementById("p-fontsize").value = settings.pdf_font_size || 11;
     document.getElementById("p-margin").value = settings.pdf_margin || 20;
 
-    const counter = await getCounter();
+    const counter = await getCounter().catch(e => { console.error(e); return null; });
     if (counter) {
       document.getElementById("c-prefix").value = counter.prefix || "INV";
       document.getElementById("c-current").value = counter.current_number || 0;
@@ -227,7 +227,7 @@
         catch (err) { toast(err.message,"error"); }
       }));
     }
-    loadUnits();
+    try { await loadUnits(); } catch (e) { console.error(e); }
     document.getElementById("btn-add-unit").addEventListener("click", async () => {
       const name = document.getElementById("u-name").value.trim();
       if (!name) return;
@@ -270,7 +270,7 @@
         catch (err) { toast(err.message,"error"); }
       }));
     }
-    loadPMs();
+    try { await loadPMs(); } catch (e) { console.error(e); }
     document.getElementById("btn-add-pm").addEventListener("click", async () => {
       const name = prompt("Nama metode/rekening:");
       if (!name) return;

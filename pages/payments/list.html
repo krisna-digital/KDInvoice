@@ -25,7 +25,7 @@
     import { formatMoney, formatDate, escapeHtml } from "../../assets/js/utils.js";
 
     await initPage("payments", "Payments", "Payments");
-    const rows = await paymentReport();
+    const rows = await paymentReport().catch(e => { console.error(e); return []; });
     const tbody = document.getElementById("tbody");
     if (!rows.length) { document.getElementById("empty").style.display = "block"; }
     else {

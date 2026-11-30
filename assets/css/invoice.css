@@ -64,6 +64,53 @@
 
 .inv-footer { margin-top: 24px; text-align: center; font-size: 9pt; color: #94a3b8; }
 
+/* Penyempurnaan editor */
+.editor-panel, .preview-panel {
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.editor-panel h4 {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  margin-top: 28px;
+}
+.editor-panel h4:first-child { margin-top: 0; }
+
+.item-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  padding: 14px;
+}
+.item-row .item-header {
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px dashed var(--border);
+}
+.item-row .form-label { font-size: 12px; color: var(--text-muted); }
+
+.calc-btn {
+  min-width: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+.calc-btn:hover { color: var(--primary); background: var(--bg-soft); }
+
+.in-total { font-weight: 700; color: var(--primary); }
+
+.preview-panel { position: sticky; top: calc(var(--topbar-h) + 16px); }
+#preview-container { border-radius: 10px; }
+
+.calc-display {
+  font-weight: 700;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.calc-btn-key { font-weight: 600; }
+
 /* Thermal receipt */
 .thermal .r-header { text-align: center; margin-bottom: 8px; }
 .thermal .r-title { font-weight: 700; font-size: 12pt; }
