@@ -197,13 +197,14 @@ tr:hover td { background: var(--bg-soft); }
 .badge-cancelled { background: #e5e7eb; color: #374151; }
 
 .modal-backdrop {
-  position: fixed; inset: 0; background: rgba(15,23,42,.5); z-index: 1000;
+  position: fixed; inset: 0; background: rgba(15,23,42,.5); z-index: 1500;
   display: none; align-items: center; justify-content: center; padding: 16px;
 }
-.modal-backdrop.show { display: flex; }
+.modal-backdrop.show { display: flex; z-index: 1500; }
 .modal {
   background: var(--surface); border-radius: var(--radius); width: 100%; max-width: 560px;
   max-height: 90vh; overflow: hidden; display: flex; flex-direction: column;
+  position: relative; z-index: 1501;
   box-shadow: var(--shadow-lg);
 }
 .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
@@ -316,3 +317,23 @@ h4 { margin-top: 24px; margin-bottom: 10px; font-size: 14px; font-weight: 600; c
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* Fix: modal & popover stacking above sidebar */
+#calc-modal, #cust-modal { z-index: 1500; }
+#calc-modal .modal, #cust-modal .modal { z-index: 1501; }
+
+/* ===== Mobile small screen fixes ===== */
+@media (max-width: 768px) {
+  .sidebar-backdrop.show { z-index: 1400; }
+  .topbar { padding: 0 12px; }
+  .page-main { padding: 12px; }
+  .stat-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card { padding: 14px; }
+  .topbar-title h1 { font-size: 16px; }
+  .topbar-actions .account-chip { display: none; }
+}
+@media (max-width: 480px) {
+  .stat-grid { grid-template-columns: 1fr; }
+  .btn { padding: 8px 12px; font-size: 12px; }
+  h2, h3, h4 { font-size: 14px; }
+}
