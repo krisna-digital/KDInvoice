@@ -1,4 +1,4 @@
-import { getSupabase, getSession, signOut } from "../../services/supabase.js";
+import { getSupabase, getSession, getUser, signOut } from "../../services/supabase.js";
 import { APP_ROOT } from "../../services/base.js";
 
 export async function requireAuth() {
@@ -50,7 +50,7 @@ export async function resetPassword(email) {
 
 export async function currentUser() {
   try {
-    return await (await import("../services/supabase.js")).getUser();
+    return await getUser();
   } catch (e) {
     return null;
   }

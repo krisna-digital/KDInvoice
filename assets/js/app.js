@@ -1,5 +1,4 @@
-import { requireAuth, logout, currentUser } from "./auth.js";
-import { getSupabase } from "../../services/supabase.js";
+import { requireAuth, logout, currentUser } from "./auth.js?v=20261201";
 import { escapeHtml } from "./utils.js";
 import { APP_ROOT } from "../../services/base.js";
 
@@ -100,6 +99,13 @@ export function renderLayout(activeId, pageTitle, breadcrumb = "") {
   const shell = document.getElementById("app-shell");
   const toggle = document.getElementById("sidebar-toggle");
   if (toggle) toggle.onclick = () => {
+    // On mobile, the sidebar's panel button closes the drawer
+    if (window.matchMedia("(max-width: 768px)").matches) {
+      sidebar.classList.remove("open");
+      const bd = document.getElementById("sidebar-backdrop");
+      if (bd) bd.classList.remove("show");
+      return;
+    }
     sidebar.classList.toggle("collapsed");
     shell.classList.toggle("sidebar-collapsed", sidebar.classList.contains("collapsed"));
     localStorage.setItem("sidebarCollapsed", sidebar.classList.contains("collapsed"));
@@ -109,8 +115,9 @@ export function renderLayout(activeId, pageTitle, breadcrumb = "") {
   const mobileBtn = document.getElementById("mobile-menu-btn");
   const backdrop = document.getElementById("sidebar-backdrop");
   if (mobileBtn) mobileBtn.onclick = () => {
-    sidebar.classList.add("open");
-    backdrop.classList.add("show");
+    const isOpen = sidebar.classList.contains("open");
+    sidebar.classList.toggle("open", !isOpen);
+    backdrop.classList.toggle("show", !isOpen);
   };
   if (backdrop) backdrop.onclick = () => {
     sidebar.classList.remove("open");
