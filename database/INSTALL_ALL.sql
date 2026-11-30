@@ -1,9 +1,9 @@
-
+﻿
 -- ============================================================
 -- schema.sql
 -- ============================================================
 -- ============================================================
--- KRISNA DIGITAL INVOICE — Database Schema (Supabase / PostgreSQL)
+-- KRISNA DIGITAL INVOICE â€” Database Schema (Supabase / PostgreSQL)
 -- ============================================================
 
 create extension if not exists "uuid-ossp";
@@ -175,7 +175,7 @@ create trigger trg_invoice_counters_updated before update on public.invoice_coun
 -- functions.sql
 -- ============================================================
 -- ============================================================
--- KRISNA DIGITAL INVOICE — Database Functions
+-- KRISNA DIGITAL INVOICE â€” Database Functions
 -- ============================================================
 
 -- Pastikan profil admin otomatis ada setelah login pertama
@@ -409,7 +409,7 @@ for each row execute function public.trg_payment_change();
 -- policies.sql
 -- ============================================================
 -- ============================================================
--- KRISNA DIGITAL INVOICE — RLS Policies
+-- KRISNA DIGITAL INVOICE â€” RLS Policies
 -- ============================================================
 
 alter table public.profiles enable row level security;
@@ -421,6 +421,13 @@ alter table public.invoice_counters enable row level security;
 alter table public.invoices enable row level security;
 alter table public.invoice_items enable row level security;
 alter table public.payments enable row level security;
+
+-- Grant hak akses dasar (sering jadi penyebab "permission denied")
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant select, insert, update, delete on public.app_settings, public.customers, public.units,
+  public.payment_methods, public.invoice_counters, public.invoices,
+  public.invoice_items, public.payments, public.profiles to anon;
 
 -- Helper: is admin (kompatibel lama; profil dibuat otomatis via ensure_profile)
 create or replace function public.is_admin()
@@ -464,14 +471,14 @@ create policy "payments_admin_all" on public.payments for all
 -- seed.sql
 -- ============================================================
 -- ============================================================
--- KRISNA DIGITAL INVOICE — Seed Data
+-- KRISNA DIGITAL INVOICE â€” Seed Data
 -- ============================================================
 -- Jalankan setelah membuat user admin di Supabase Auth.
 -- Ganti UUID_ADMIN dengan id user dari auth.users.
 
 -- Default units
 insert into public.units (name) values
-('pcs'),('lembar'),('meter'),('cm'),('m²'),('paket'),('set'),('box'),('rim'),('buku'),('roll'),('jam'),('unit')
+('pcs'),('lembar'),('meter'),('cm'),('mÂ²'),('paket'),('set'),('box'),('rim'),('buku'),('roll'),('jam'),('unit')
 on conflict (name) do nothing;
 
 -- Default invoice counter
@@ -487,3 +494,4 @@ where not exists (select 1 from public.app_settings);
 -- insert into public.profiles (id, email, full_name, role)
 -- values ('UUID_ADMIN', 'admin@krisnadigital.com', 'Administrator', 'admin')
 -- on conflict (id) do nothing;
+

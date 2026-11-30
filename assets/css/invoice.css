@@ -111,6 +111,45 @@
 }
 .calc-btn-key { font-weight: 600; }
 
+/* ===== Calculator modal ===== */
+#calc-modal .modal { max-width: 400px; margin: 0 12px; height: fit-content; max-height: 90vh; display: flex; flex-direction: column; }
+#calc-modal .modal-body { overflow-y: auto; padding: 16px; }
+#calc-modal .calc-display { font-size: 22px; padding: 14px; margin-bottom: 10px; }
+#calc-modal .calc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#calc-modal .calc-grid .calc-btn-key { padding: 13px 8px; font-size: 16px; }
+#calc-modal .calc-grid .eq-key { grid-column: span 2; background:#1e293b;color:#fff;border:none; }
+
+/* A4 preview responsif */
+.paper { max-width: 100%; }
+.preview-panel .paper.a4, .preview-panel .paper:not(.thermal58):not(.thermal80):not(.a5) { width: 100%; max-width: 100%; }
+
+/* Thermal full width */
+.preview-panel .paper.thermal58, .preview-panel .paper.thermal80 { width: 100%; max-width: 100%; }
+
+/* ===== Mobile small screen fixes ===== */
+@media (max-width: 640px) {
+  .topbar { padding: 0 12px; }
+  .topbar-title h1 { font-size: 16px; }
+  .page-main { padding: 12px; }
+  .card { padding: 14px; border-radius: 8px; }
+  .stat-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-value { font-size: 20px; }
+  .stat-card { padding: 14px; }
+  .card-header { flex-wrap: wrap; gap: 8px; }
+  .btn { padding: 8px 12px; font-size: 12px; }
+  h2, h3, h4 { font-size: 14px; }
+  .editor-panel, .preview-panel { padding: 14px; }
+  .grid-2 { gap: 12px; }
+}
+
+/* Thermal paper small */
+@media (max-width: 640px) {
+  .paper.thermal58 { width: 100%; }
+  .paper.thermal80 { width: 100%; }
+}
+
+
+
 /* Thermal receipt */
 .thermal .r-header { text-align: center; margin-bottom: 8px; }
 .thermal .r-title { font-weight: 700; font-size: 12pt; }

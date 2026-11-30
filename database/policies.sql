@@ -12,6 +12,13 @@ alter table public.invoices enable row level security;
 alter table public.invoice_items enable row level security;
 alter table public.payments enable row level security;
 
+-- Grant hak akses dasar (sering jadi penyebab "permission denied")
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant select, insert, update, delete on public.app_settings, public.customers, public.units,
+  public.payment_methods, public.invoice_counters, public.invoices,
+  public.invoice_items, public.payments, public.profiles to anon;
+
 -- Helper: is admin (kompatibel lama; profil dibuat otomatis via ensure_profile)
 create or replace function public.is_admin()
 returns boolean

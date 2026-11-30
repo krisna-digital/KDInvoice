@@ -182,7 +182,7 @@
 
   <!-- Calculator Modal -->
   <div class="modal-backdrop" id="calc-modal">
-    <div class="modal" style="max-width:360px;">
+    <div class="modal">
       <div class="modal-header"><h3 class="modal-title">Kalkulator</h3><button class="modal-close" id="calc-close">&times;</button></div>
       <div class="modal-body">
         <div class="calc-display" id="calc-display">0</div>
@@ -206,7 +206,7 @@
           <button class="calc-btn-key" data-k="(">(</button>
           <button class="calc-btn-key" data-k=")">)</button>
           <button class="calc-btn-key" data-k="BS">⌫</button>
-          <button class="calc-btn-key" data-k="=" style="grid-column:span 1;background:#1e293b;color:#fff;">=</button>
+          <button class="calc-btn-key eq-key" data-k="=" style="grid-column:span 2;background:#1e293b;color:#fff;border:none;">=</button>
         </div>
         <div style="margin-top:12px;display:flex;gap:8px;">
           <button class="btn" id="calc-cancel" style="flex:1;">Batal</button>
@@ -758,8 +758,25 @@
     document.getElementById("btn-save").addEventListener("click", (e) => doSave("Unpaid", e.currentTarget));
     document.getElementById("btn-save-draft").addEventListener("click", (e) => doSave("Draft", e.currentTarget));
 
+    async function openPrintWindow() {
+      const data = buildInvoiceData();
+      const mod = await import("../../pdf/pdf-generator.js");
+      const html = mod.renderPrintHtml(data, document.getElementById("paper_size").value, settings);
+      const w = window.open("", "_blank");
+      if (!w) { toast("Popup diblokir oleh browser. Izinkan popup untuk mencetak.", "error"); return; }
+      w.document.write(html);
+      w.document.close();
+      w.focus();
+      setTimeout(() => { try { w.print(); } catch (e) { console.error(e); } }, 600);
+    }
+
+    document.getElementById("btn-preview-print").addEventListener("click", async () => {
+      try { await openPrintWindow(); } catch (e) { console.error(e); toast("Gagal membuka preview cetak: " + (e.message || ""), "error"); }
+    });
+
     document.getElementById("btn-download-pdf").addEventListener("click", async () => {
-      toast("Gunakan Print -> Save as PDF untuk mengunduh", "info");
+      // Teruskan ke window print (Save as PDF) - tanpa popup diblokir browser
+      try { await openPrintWindow(); } catch (e) { console.error(e); toast("Gagal membuka preview cetak: " + (e.message || ""), "error"); }
     });
 
     try { await initNumber(); } catch (e) { console.error("initNumber:", e); }
